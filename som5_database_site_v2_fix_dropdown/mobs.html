@@ -1,0 +1,66 @@
+
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOM5 Database - Mobs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<header><div class="container" style="display:flex;align-items:center;gap:14px">
+  <div class="brand"><div class="logo"></div><div>
+    <h1>SOM5 Database</h1><div class="small">Items / Mobs</div>
+  </div></div>
+  <nav>
+    <a class="navbtn" href="index.html">Items</a>
+    <a class="navbtn active" href="mobs.html">Mobs</a>
+  </nav>
+</div></header>
+
+<div class="container hero">
+  <h2>MOB一覧</h2>
+  <p>検索 → クリックで詳細（ドロップ表 / 出現条件）。</p>
+  <div class="controls">
+    <input id="q" class="input" placeholder="MOB名で検索（例：狼 / BossRush）">
+    <span class="badge acc" id="count">0 件</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="grid" id="grid"></div>
+  <div class="footer">Generated from your SOM5 database files.</div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const DATA = window.SOM5DATA;
+const mobs = DATA.mobs;
+const q = $("#q");
+const grid = $("#grid");
+const count = $("#count");
+
+function render(){
+  const query=(q.value||"").trim().toLowerCase();
+  let list=mobs.filter(m=> !query || (m.name||"").toLowerCase().includes(query));
+  list.sort((a,b)=>(a.name||"").localeCompare((b.name||""),'ja'));
+  grid.innerHTML="";
+  count.textContent=list.length+" 件";
+  for(const m of list){
+    const a=document.createElement("a");
+    a.className="card";
+    a.href="mob.html?id="+encodeURIComponent(m.key);
+    a.innerHTML=`
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <div><b>${esc(m.name)}</b><div class="small">${Object.keys(m.stats||{}).length? "HP:"+esc(m.stats.HP ?? "-") : ""}</div></div>
+        <div class="badge">${(m.drops||[]).length} drops</div>
+      </div>
+      <div class="badges">
+        ${(m.spawns||[]).slice(0,3).map(s=>`<span class="badge">${esc(s.biome)}</span>`).join("")}
+        ${(m.spawns||[]).length>3?`<span class="badge">+${(m.spawns||[]).length-3}</span>`:""}
+      </div>
+    `;
+    grid.appendChild(a);
+  }
+}
+q.addEventListener("input", render);
+render();
+</script>
+</body></html>

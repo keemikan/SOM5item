@@ -1,0 +1,96 @@
+
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOM5 Database - Items</title>
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<header><div class="container" style="display:flex;align-items:center;gap:14px">
+  <div class="brand"><div class="logo"></div><div>
+    <h1>SOM5 Database</h1><div class="small">Items / Mobs / Recipes / Quests / Shops / Gathering</div>
+  </div></div>
+  <nav>
+    <a class="navbtn active" href="index.html">Items</a>
+    <a class="navbtn" href="mobs.html">Mobs</a>
+  </nav>
+</div></header>
+
+<div class="container hero">
+  <h2>アイテム一覧</h2>
+  <p>検索 → クリックで詳細。ローカルでそのまま動きます。</p>
+  <div class="controls">
+    <input id="q" class="input" placeholder="アイテム名で検索（例：ユグドラシル / ネックレス / 石）">
+    <select id="cat"><option value="">カテゴリ：すべて</option></select>
+    <select id="sort">
+      <option value="name">並び：名前</option>
+      <option value="rarity_desc">並び：レア度（高→低）</option>
+      <option value="rarity_asc">並び：レア度（低→高）</option>
+    </select>
+    <span class="badge acc" id="count">0 件</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="grid" id="grid"></div>
+  <div class="footer">Generated from your SOM5 database files. (offline static site)</div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const DATA = window.SOM5DATA;
+const items = DATA.items;
+const catSel = $("#cat");
+const sortSel = $("#sort");
+const q = $("#q");
+const grid = $("#grid");
+const count = $("#count");
+
+function buildCats(){
+  const cats = uniq(items.filter(x=>x.category), x=>x.category).map(x=>x.category).sort((a,b)=>a.localeCompare(b,'ja'));
+  for(const c of cats){
+    const o=document.createElement("option"); o.value=c; o.textContent=c; catSel.appendChild(o);
+  }
+}
+function render(){
+  const query = (q.value||"").trim().toLowerCase();
+  const cat = catSel.value;
+  let list = items.filter(it=>{
+    if(cat && it.category!==cat) return false;
+    if(!query) return true;
+    return (it.name||"").toLowerCase().includes(query) || (it.key||"").toLowerCase().includes(query);
+  });
+  const sort = sortSel.value;
+  if(sort==="name"){
+    list.sort((a,b)=>(a.name||"").localeCompare((b.name||""),'ja'));
+  }else if(sort==="rarity_desc"){
+    list.sort((a,b)=>(b.rarity??-1)-(a.rarity??-1) || (a.name||"").localeCompare((b.name||""),'ja'));
+  }else if(sort==="rarity_asc"){
+    list.sort((a,b)=>(a.rarity??999)-(b.rarity??999) || (a.name||"").localeCompare((b.name||""),'ja'));
+  }
+  grid.innerHTML="";
+  count.textContent = list.length + " 件";
+  for(const it of list){
+    const a=document.createElement("a");
+    a.className="card";
+    a.href="item.html?id="+encodeURIComponent(it.key);
+    a.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <div><b>${esc(it.name)}</b><div class="small">${esc(it.key)}</div></div>
+        <div class="badge">${it.rarity??"-"}</div>
+      </div>
+      <div class="badges">
+        ${it.category?`<span class="badge">${esc(it.category)}</span>`:""}
+        ${it.model!==undefined?`<span class="badge">Model:${esc(it.model)}</span>`:""}
+        ${it.sell!==undefined?`<span class="badge">Sell:${esc(it.sell)}</span>`:""}
+      </div>
+    `;
+    grid.appendChild(a);
+  }
+}
+buildCats();
+q.addEventListener("input", render);
+catSel.addEventListener("change", render);
+sortSel.addEventListener("change", render);
+render();
+</script>
+</body></html>

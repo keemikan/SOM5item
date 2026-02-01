@@ -1,0 +1,91 @@
+
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOM5 Database - Mob</title>
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<header><div class="container" style="display:flex;align-items:center;gap:14px">
+  <div class="brand"><div class="logo"></div><div>
+    <h1><a href="index.html">SOM5 Database</a></h1><div class="small">Mob detail</div>
+  </div></div>
+  <nav>
+    <a class="navbtn" href="index.html">Items</a>
+    <a class="navbtn active" href="mobs.html">Mobs</a>
+  </nav>
+</div></header>
+
+<div class="container hero">
+  <h2 id="title">Mob</h2>
+  <p class="muted" id="subtitle"></p>
+</div>
+
+<div class="container">
+  <div class="kv">
+    <div class="panel">
+      <h3>ステータス</h3>
+      <div class="list" id="stats"></div>
+    </div>
+    <div class="panel">
+      <h3>出現条件（SpawnTable）</h3>
+      <div class="list" id="spawns"></div>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="panel">
+    <h3>ドロップ表</h3>
+    <div class="list" id="drops"></div>
+  </div>
+
+  <div class="footer">Tip: URLの <code>?id=MOB名</code> を変えると直接ジャンプできます。</div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const DATA = window.SOM5DATA;
+const id = param("id");
+const m = DATA.mobs.find(x=>x.key===id) || DATA.mobs.find(x=>x.name===id);
+
+function row(html){const d=document.createElement("div"); d.className="row"; d.innerHTML=html; return d;}
+function linkItem(key){ return `<a class="badge acc" href="item.html?id=${encodeURIComponent(key)}">${esc(key)}</a>`; }
+
+if(!m){
+  $("#title").textContent = "Mob not found";
+  $("#subtitle").textContent = "id="+(id||"");
+}else{
+  $("#title").textContent = m.name;
+  $("#subtitle").textContent = m.key;
+
+  const stats=$("#stats");
+  const st=m.stats||{};
+  const keys=Object.keys(st);
+  if(keys.length===0) stats.appendChild(row(`<span class="muted">なし</span>`));
+  else for(const k of keys){ stats.appendChild(row(`<b>${esc(k)}</b><div class="muted">${esc(st[k])}</div>`)); }
+
+  const sp=$("#spawns");
+  const spawns=m.spawns||[];
+  if(spawns.length===0) sp.appendChild(row(`<span class="muted">湧き情報なし</span>`));
+  else{
+    for(const s of spawns){
+      const lvl = (s.levelMin!=null||s.levelMax!=null) ? `Lv ${s.levelMin??"?"}~${s.levelMax??"?"}` : "";
+      const y = (s.yMin!=null||s.yMax!=null) ? `Y ${s.yMin??"?"}~${s.yMax??"?"}` : "";
+      sp.appendChild(row(`<b>${esc(s.biome)}</b><div class="muted">${esc([lvl,y].filter(Boolean).join(" / "))}</div>`));
+    }
+  }
+
+  const drops=$("#drops");
+  const d=m.drops||[];
+  if(d.length===0) drops.appendChild(row(`<span class="muted">ドロップなし</span>`));
+  else{
+    for(const x of d){
+      drops.appendChild(row(`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+        <div>${linkItem(x.item)} <span class="muted">x ${esc(x.qty)}</span></div>
+        <div class="badge">${fmtChance(x.chance)}</div>
+      </div>`));
+    }
+  }
+}
+</script>
+</body></html>

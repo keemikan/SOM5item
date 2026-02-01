@@ -1,0 +1,198 @@
+
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOM5 Database - Item</title>
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<header><div class="container" style="display:flex;align-items:center;gap:14px">
+  <div class="brand"><div class="logo"></div><div>
+    <h1><a href="index.html">SOM5 Database</a></h1><div class="small">Item detail</div>
+  </div></div>
+  <nav>
+    <a class="navbtn active" href="index.html">Items</a>
+    <a class="navbtn" href="mobs.html">Mobs</a>
+  </nav>
+</div></header>
+
+<div class="container hero">
+  <h2 id="title">Item</h2>
+  <p class="muted" id="subtitle"></p>
+</div>
+
+<div class="container">
+  <div class="kv">
+    <div class="panel">
+      <h3>基本情報</h3>
+      <div class="list" id="basic"></div>
+    </div>
+    <div class="panel">
+      <h3>説明（Lore）</h3>
+      <div class="list" id="lore"></div>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="kv">
+    <div class="panel">
+      <h3>ドロップするMOB</h3>
+      <div class="list" id="drops"></div>
+    </div>
+    <div class="panel">
+      <h3>出現場所（ドロップMOBの湧き情報）</h3>
+      <div class="list" id="spawns"></div>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="kv">
+    <div class="panel">
+      <h3>このアイテムのレシピ（作れる場合）</h3>
+      <div class="list" id="recipe"></div>
+    </div>
+    <div class="panel">
+      <h3>このアイテムを使って作れるもの</h3>
+      <div class="list" id="usedin"></div>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="kv">
+    <div class="panel">
+      <h3>ショップ</h3>
+      <div class="list" id="shops"></div>
+    </div>
+    <div class="panel">
+      <h3>クエスト報酬</h3>
+      <div class="list" id="quests"></div>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="panel">
+    <h3>採集（ギャザ）ドロップ</h3>
+    <div class="list" id="gather"></div>
+  </div>
+
+  <div class="footer">Tip: URLの <code>?id=アイテムファイル名</code> を変えると直接ジャンプできます。</div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const DATA = window.SOM5DATA;
+const id = param("id");
+const it = DATA.items.find(x=>x.key===id) || DATA.items.find(x=>x.name===id);
+const rel = (it && DATA.relations[it.key]) || null;
+
+function row(html){const d=document.createElement("div"); d.className="row"; d.innerHTML=html; return d;}
+function linkItem(key){ return `<a class="badge acc" href="item.html?id=${encodeURIComponent(key)}">${esc(key)}</a>`; }
+function linkMob(key){ return `<a class="badge acc" href="mob.html?id=${encodeURIComponent(key)}">${esc(key)}</a>`; }
+
+if(!it){
+  $("#title").textContent = "Item not found";
+  $("#subtitle").textContent = "id="+(id||"");
+}else{
+  $("#title").textContent = it.name;
+  $("#subtitle").textContent = it.key;
+  const basic=$("#basic");
+  basic.appendChild(row(`<b>Category</b><div class="muted">${esc(it.category??"-")}</div>`));
+  basic.appendChild(row(`<b>Rarity</b><div class="muted">${esc(it.rarity??"-")}</div>`));
+  basic.appendChild(row(`<b>Minecraft Id</b><div class="muted">${esc(it.minecraft_id??"-")}</div>`));
+  basic.appendChild(row(`<b>Model</b><div class="muted">${esc(it.model??"-")}</div>`));
+  basic.appendChild(row(`<b>Sell</b><div class="muted">${esc(it.sell??"-")}</div>`));
+  const stats = it.stats||{};
+  const keys = Object.keys(stats);
+  basic.appendChild(row(`<b>Stats</b><div class="muted">${keys.length? keys.map(k=>`${esc(k)}:${esc(stats[k])}`).join(" / ") : "-"}</div>`));
+
+  const lore=$("#lore");
+  if((it.lore||[]).length===0) lore.appendChild(row(`<span class="muted">なし</span>`));
+  else for(const l of it.lore){ lore.appendChild(row(esc(l))); }
+
+  const drops=$("#drops");
+  const spawns=$("#spawns");
+  const recipe=$("#recipe");
+  const used=$("#usedin");
+  const shops=$("#shops");
+  const quests=$("#quests");
+  const gather=$("#gather");
+
+  if(!rel){
+    drops.appendChild(row(`<span class="muted">（関連情報なし）</span>`));
+  }else{
+    // drops
+    const dlist = rel.drops||[];
+    if(dlist.length===0) drops.appendChild(row(`<span class="muted">ドロップ情報なし</span>`));
+    else{
+      for(const d of dlist){
+        drops.appendChild(row(`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+          <div>${linkMob(d.mob)} <span class="muted">x ${esc(d.qty)}</span></div>
+          <div class="badge">${fmtChance(d.chance)}</div>
+        </div>`));
+      }
+    }
+    // spawns from mobs
+    const slist = rel.spawns||[];
+    if(slist.length===0) spawns.appendChild(row(`<span class="muted">湧き情報なし</span>`));
+    else{
+      const show = slist.slice(0,50);
+      for(const s of show){
+        const lvl = (s.levelMin!=null||s.levelMax!=null) ? `Lv ${s.levelMin??"?"}~${s.levelMax??"?"}` : "";
+        const y = (s.yMin!=null||s.yMax!=null) ? `Y ${s.yMin??"?"}~${s.yMax??"?"}` : "";
+        spawns.appendChild(row(`<b>${esc(s.biome)}</b><div class="muted">${esc([lvl,y].filter(Boolean).join(" / "))}</div>`));
+      }
+      if(slist.length>50) spawns.appendChild(row(`<span class="muted">…他 ${slist.length-50} 件</span>`));
+    }
+
+    // recipe for this item
+    if(!rel.recipe) recipe.appendChild(row(`<span class="muted">レシピなし</span>`));
+    else{
+      recipe.appendChild(row(`<b>必要素材</b><div class="muted">${rel.recipe.map(x=>`${esc(x.item)}:${esc(x.amount)}`).join(" , ")}</div>`));
+    }
+
+    // used in
+    const u=rel.usedIn||[];
+    if(u.length===0) used.appendChild(row(`<span class="muted">使用先なし</span>`));
+    else{
+      for(const x of u){
+        used.appendChild(row(`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+          <div>${linkItem(x.output)}</div><div class="badge">need ${esc(x.amount)}</div>
+        </div>`));
+      }
+    }
+
+    // shops
+    const sh=rel.shops||[];
+    if(sh.length===0) shops.appendChild(row(`<span class="muted">販売なし</span>`));
+    else{
+      for(const s of sh){
+        const price = (s.currency==="mel" && s.price!=null) ? `${s.price} mel` : (s.price??"");
+        shops.appendChild(row(`<b>${esc(s.shop)}</b><div class="muted">${esc(s.page)} / ${esc(price)}</div>`));
+      }
+    }
+
+    // quests
+    const ql=rel.quests||[];
+    if(ql.length===0) quests.appendChild(row(`<span class="muted">報酬なし</span>`));
+    else{
+      for(const q of ql){
+        quests.appendChild(row(`<b>${esc(q.quest)}</b><div class="muted">amount: ${esc(q.amount??"-")}</div>`));
+      }
+    }
+
+    // gather
+    const gl=rel.gather||[];
+    if(gl.length===0) gather.appendChild(row(`<span class="muted">採集ドロップなし</span>`));
+    else{
+      for(const g of gl){
+        gather.appendChild(row(`<b>${esc(g.gatherType)} / ${esc(g.node)}</b>
+          <div class="muted">x ${esc(g.qty)} / ${fmtChance(g.chance)} / Tier ${esc(g.tier??"-")}</div>`));
+      }
+    }
+  }
+}
+</script>
+</body></html>
